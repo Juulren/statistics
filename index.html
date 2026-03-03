@@ -1,0 +1,1742 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Juulr[E]n — Estadistica Interactiva</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Cormorant+Garamond:ital,wght@1,700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:        #f7f5f2;
+  --surface:   #ffffff;
+  --border:    #e8e3dc;
+  --border2:   #d6cfc5;
+
+  --sage:      #7a9e7a;
+  --sage-light:#c2d9c2;
+  --sage-pale: #edf5ed;
+
+  --rose:      #b87a6e;
+  --rose-light:#ddb8b2;
+  --rose-pale: #faf0ee;
+
+  --blue:      #6e8fa8;
+  --blue-light:#b2c8da;
+  --blue-pale: #edf3f8;
+
+  --amber:     #b59a5e;
+  --amber-light:#dac898;
+  --amber-pale: #faf6ee;
+
+  --lavender:  #8e7fb8;
+  --lavender-light:#c4bcdc;
+  --lavender-pale: #f2f0f9;
+
+  --text:      #2d2926;
+  --text-2:    #5a5550;
+  --text-3:    #8a8580;
+
+  --header-h:  60px;
+  --r:         12px;
+  --r-sm:      8px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  overflow-x: hidden;
+  line-height: 1.6;
+  font-size: 15px;
+}
+
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+/* HEADER */
+header {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: var(--header-h);
+  background: rgba(247,245,242,0.93);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  padding: 0 32px;
+  gap: 16px;
+}
+.logo {
+  font-family: 'Playfair Display', serif;
+  font-weight: 700;
+  font-size: 19px;
+  color: var(--text);
+  white-space: nowrap;
+  letter-spacing: -0.01em;
+}
+.logo-bracket { color: var(--text-3); font-weight: 400; }
+.logo-e {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-weight: 700;
+  color: var(--sage);
+  font-size: 22px;
+  line-height: 1;
+}
+nav { display: flex; gap: 2px; overflow-x: auto; flex: 1; scrollbar-width: none; }
+nav::-webkit-scrollbar { display: none; }
+nav a {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-3);
+  text-decoration: none;
+  padding: 6px 11px;
+  border-radius: 6px;
+  white-space: nowrap;
+  transition: all 0.18s;
+}
+nav a:hover { color: var(--text); background: var(--border); }
+nav a.active { color: var(--sage); background: var(--sage-pale); }
+
+/* MAIN */
+main { padding-top: var(--header-h); }
+
+/* HERO */
+.hero {
+  min-height: calc(100vh - var(--header-h));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 80px 64px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.hero-eyebrow {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--sage);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  margin-bottom: 24px;
+}
+.hero h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(48px, 7vw, 90px);
+  font-weight: 700;
+  line-height: 1.0;
+  letter-spacing: -0.02em;
+  margin-bottom: 24px;
+}
+.hero h1 em { font-style: italic; color: var(--sage); }
+.hero p {
+  font-size: 17px;
+  color: var(--text-2);
+  max-width: 460px;
+  margin-bottom: 40px;
+  font-weight: 300;
+}
+.hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+
+/* SECTIONS */
+section {
+  padding: 80px 32px;
+  max-width: 1100px;
+  margin: 0 auto;
+  opacity: 0;
+  transform: translateY(52px);
+  transition: opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1), transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+}
+section.visible { opacity: 1; transform: translateY(0); }
+
+/* Stagger children of visible sections */
+section.visible .card    { animation: fadeSlideUp 0.6s cubic-bezier(0.16,1,0.3,1) both; }
+section.visible .stat-card { animation: fadeSlideUp 0.6s cubic-bezier(0.16,1,0.3,1) both; }
+section.visible .chart-card { animation: fadeSlideUp 0.7s cubic-bezier(0.16,1,0.3,1) both; }
+section.visible .stats-grid .stat-card:nth-child(1) { animation-delay: 0.05s; }
+section.visible .stats-grid .stat-card:nth-child(2) { animation-delay: 0.10s; }
+section.visible .stats-grid .stat-card:nth-child(3) { animation-delay: 0.15s; }
+section.visible .stats-grid .stat-card:nth-child(4) { animation-delay: 0.20s; }
+section.visible .stats-grid .stat-card:nth-child(5) { animation-delay: 0.25s; }
+section.visible .stats-grid .stat-card:nth-child(6) { animation-delay: 0.30s; }
+section.visible .stats-grid .stat-card:nth-child(7) { animation-delay: 0.35s; }
+section.visible .stats-grid .stat-card:nth-child(8) { animation-delay: 0.40s; }
+section.visible .charts-grid .chart-card:nth-child(1) { animation-delay: 0.05s; }
+section.visible .charts-grid .chart-card:nth-child(2) { animation-delay: 0.15s; }
+section.visible .charts-grid .chart-card:nth-child(3) { animation-delay: 0.25s; }
+section.visible .charts-grid .chart-card:nth-child(4) { animation-delay: 0.35s; }
+
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.section-tag {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  margin-bottom: 10px;
+}
+h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(26px, 4vw, 38px);
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.02em;
+  margin-bottom: 8px;
+  line-height: 1.15;
+}
+.h2-bar {
+  width: 36px; height: 3px;
+  border-radius: 2px;
+  margin-bottom: 32px;
+}
+
+.divider { height: 1px; background: var(--border); max-width: 1100px; margin: 0 auto; }
+
+/* CARDS */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 28px;
+  margin-bottom: 16px;
+}
+
+/* LABELS */
+.lbl {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 7px;
+}
+
+/* INPUTS */
+textarea, input[type="number"], input[type="text"], select {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  padding: 10px 14px;
+  transition: border-color 0.18s, box-shadow 0.18s;
+  outline: none;
+  -webkit-appearance: none;
+}
+textarea { height: 108px; resize: vertical; font-family: 'DM Mono', monospace; font-size: 12px; }
+textarea:focus, input:focus, select:focus {
+  border-color: var(--sage);
+  box-shadow: 0 0 0 3px var(--sage-pale);
+}
+
+/* BUTTONS */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 20px;
+  border-radius: var(--r-sm);
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 500;
+  font-size: 13px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.18s;
+  white-space: nowrap;
+  line-height: 1;
+}
+.btn-primary { background: var(--sage); color: #fff; border-color: var(--sage); }
+.btn-primary:hover { background: #6a8e6a; }
+.btn-outline { background: transparent; color: var(--text-2); border-color: var(--border2); }
+.btn-outline:hover { border-color: var(--text-3); color: var(--text); background: var(--bg); }
+.btn-rose   { background: var(--rose); color: #fff; }
+.btn-rose:hover { background: #a86858; }
+
+.btn-group { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+
+/* DATA DISPLAY */
+.data-display {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--sage);
+  background: var(--sage-pale);
+  border: 1px solid var(--sage-light);
+  border-radius: var(--r-sm);
+  padding: 11px 14px;
+  margin-top: 11px;
+  min-height: 36px;
+  word-break: break-all;
+  line-height: 1.9;
+}
+.count-badge {
+  display: inline-block;
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  background: var(--sage-pale);
+  color: var(--sage);
+  border: 1px solid var(--sage-light);
+  border-radius: 20px;
+  padding: 3px 13px;
+  margin-top: 10px;
+}
+
+/* GRIDS */
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.g-auto { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+@media(max-width:680px) { .g2,.g3 { grid-template-columns: 1fr; } }
+
+/* STATS GRID */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 18px 14px;
+  text-align: center;
+  transition: border-color 0.18s, transform 0.18s;
+}
+.stat-card:hover { border-color: var(--sage-light); transform: translateY(-2px); }
+.stat-lbl { font-size: 10px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 8px; }
+.stat-val { font-family: 'DM Mono', monospace; font-size: 19px; font-weight: 500; color: var(--text); }
+
+/* TABLE */
+.table-wrap { overflow-x: auto; border-radius: var(--r); border: 1px solid var(--border); }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+thead { background: var(--bg); }
+th {
+  color: var(--text-3);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  padding: 11px 15px;
+  text-align: right;
+  border-bottom: 1px solid var(--border);
+}
+th:first-child { text-align: left; }
+td {
+  padding: 9px 15px;
+  text-align: right;
+  border-bottom: 1px solid var(--border);
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  color: var(--text-2);
+}
+td:first-child { text-align: left; color: var(--text); font-weight: 500; }
+tr:last-child td { border-bottom: none; }
+tbody tr:hover td { background: var(--bg); }
+
+/* CHARTS */
+.charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media(max-width:720px) { .charts-grid { grid-template-columns: 1fr; } }
+.chart-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 22px;
+}
+.chart-card-title {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  margin-bottom: 18px;
+}
+.chart-card canvas { max-height: 300px; }
+
+/* SETS */
+.set-result-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 14px 15px;
+}
+.set-result-box .lbl { margin-bottom: 6px; }
+.set-result-val {
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  color: var(--blue);
+  word-break: break-all;
+  line-height: 1.6;
+}
+
+/* PROB */
+.prob-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 18px 14px;
+  text-align: center;
+}
+.prob-big {
+  font-family: 'DM Mono', monospace;
+  font-size: 22px;
+  font-weight: 500;
+  color: var(--text);
+  display: block;
+  margin: 8px 0 4px;
+}
+.prob-frac { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text-3); }
+
+/* TREE */
+#treeCanvas {
+  width: 100%;
+  height: 320px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--bg);
+  display: block;
+}
+
+/* PERM/COMB */
+.pc-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 20px 16px;
+  text-align: center;
+}
+.pc-big { font-family: 'DM Mono', monospace; font-size: 22px; font-weight: 500; color: var(--text); display: block; margin: 8px 0 4px; word-break: break-all; }
+.pc-formula { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text-3); }
+
+/* STEM LEAF */
+.stem-leaf { font-family: 'DM Mono', monospace; font-size: 14px; line-height: 1.8; }
+.stem-row { display: flex; align-items: baseline; border-bottom: 1px solid var(--border); padding: 6px 0; }
+.stem-row:last-child { border-bottom: none; }
+.stem-val { min-width: 48px; color: var(--rose); font-weight: 500; text-align: right; padding-right: 16px; border-right: 2px solid var(--border2); margin-right: 16px; }
+.leaf-vals { color: var(--text-2); letter-spacing: 0.12em; }
+
+.hero-scroll-hint {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+.hero-scroll-hint span {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--text-3);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.scroll-line {
+  width: 1px;
+  height: 32px;
+  background: linear-gradient(to bottom, var(--border2), transparent);
+  animation: scrollPulse 2s ease-in-out infinite;
+}
+@keyframes scrollPulse {
+  0%, 100% { opacity: 0.4; transform: scaleY(1); }
+  50% { opacity: 1; transform: scaleY(1.15); }
+}
+
+/* EMPTY */
+.empty { text-align: center; padding: 36px 20px; color: var(--text-3); font-size: 14px; }
+
+/* FREQ FORMULA WALKTHROUGH */
+#freqFormulas { animation: none; }
+#freqFormulas.animate .freq-formula-card-anim {
+  animation: fadeSlideUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+#freqFormulas.animate .freq-formula-card-anim:nth-child(1) { animation-delay: 0.00s; }
+#freqFormulas.animate .freq-formula-card-anim:nth-child(2) { animation-delay: 0.07s; }
+#freqFormulas.animate .freq-formula-card-anim:nth-child(3) { animation-delay: 0.14s; }
+#freqFormulas.animate .freq-formula-card-anim:nth-child(4) { animation-delay: 0.21s; }
+#freqFormulas.animate .freq-formula-card-anim:nth-child(5) { animation-delay: 0.28s; }
+#freqFormulas.animate .freq-formula-card-anim:nth-child(6) { animation-delay: 0.35s; }
+
+.freq-step-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--blue);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  margin-bottom: 14px;
+}
+.freq-formula-row {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.freq-formula-block {
+  flex: 1;
+  min-width: 140px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 14px 16px;
+}
+.freq-formula-title {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 8px;
+}
+.freq-formula-expr {
+  font-family: 'DM Mono', monospace;
+  font-size: 13px;
+  color: var(--text-2);
+  line-height: 1.5;
+  margin-bottom: 6px;
+}
+.freq-formula-dev {
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  color: var(--text-3);
+  margin-top: 6px;
+  line-height: 1.5;
+}
+.freq-result {
+  color: var(--sage);
+  font-weight: 500;
+}
+.freq-result-big {
+  font-family: 'DM Mono', monospace;
+  font-size: 26px;
+  font-weight: 500;
+  color: var(--sage);
+  display: block;
+  margin-top: 6px;
+}
+.freq-result-sm {
+  font-family: 'DM Mono', monospace;
+  font-size: 13px;
+  color: var(--sage);
+  font-weight: 500;
+  margin-top: 8px;
+}
+.freq-result-sm-inline {
+  color: var(--sage);
+  font-weight: 500;
+}
+
+/* HINT */
+.hint { font-size: 12px; color: var(--text-3); margin-top: 6px; }
+
+/* SECTION ACCENTS */
+.bar-sage   { background: var(--sage); }
+.bar-blue   { background: var(--blue); }
+.bar-rose   { background: var(--rose); }
+.bar-amber  { background: var(--amber); }
+.bar-lav    { background: var(--lavender); }
+
+@media(max-width:768px) {
+  .hero { padding: 60px 24px; }
+  section { padding: 60px 20px; }
+  header { padding: 0 16px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Juulr<span class="logo-bracket">[</span><span class="logo-e">E</span><span class="logo-bracket">]</span>n</div>
+  <nav id="mainNav">
+    <a href="#hero">Inicio</a>
+    <a href="#medidas">Medidas</a>
+    <a href="#frecuencias">Frecuencias</a>
+    <a href="#graficas">Graficas</a>
+    <a href="#conjuntos">Conjuntos</a>
+    <a href="#probabilidad">Probabilidad</a>
+    <a href="#arbol">Arbol</a>
+    <a href="#permcomb">Perm / Comb</a>
+    <a href="#tallohojas">Tallo y Hojas</a>
+  </nav>
+</header>
+
+<main>
+
+<!-- HERO -->
+<div id="hero" style="opacity:1;">
+  <div class="hero">
+    <div class="hero-eyebrow">Estadistica Interactiva</div>
+    <h1>Analiza.<br><em>Visualiza.</em><br>Comprende.</h1>
+    <p>Ingresa datos manualmente o genera conjuntos aleatorios. Calcula estadisticas, construye graficas y explora probabilidad en tiempo real.</p>
+    <div class="hero-scroll-hint">
+      <div class="scroll-line"></div>
+      <span>Desliza para continuar</span>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- 01 MEDIDAS -->
+<section id="medidas">
+  <div class="section-tag">01 — Datos y Medidas</div>
+  <h2>Ingreso de Datos y Medidas Estadisticas</h2>
+  <div class="h2-bar bar-sage"></div>
+
+  <div class="card">
+    <div class="g2">
+      <div>
+        <label class="lbl">Datos numericos (separados por coma o espacio)</label>
+        <textarea id="dataInput" placeholder="Ej: 12, 45, 23, 67, 34, 89, 21, 56, 43, 78, 32, 65, 11, 88, 54, 29, 71, 46, 83, 37"></textarea>
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="calcularTodo()">Calcular</button>
+          <button class="btn btn-outline" onclick="limpiarDatos()">Limpiar</button>
+        </div>
+      </div>
+      <div>
+        <label class="lbl">Generar datos aleatorios</label>
+        <div style="display:grid;gap:12px;">
+          <div>
+            <label class="lbl">Cantidad (minimo 20)</label>
+            <input type="number" id="randCount" value="25" min="20" max="500">
+          </div>
+          <div class="g2" style="gap:12px;">
+            <div>
+              <label class="lbl">Minimo</label>
+              <input type="number" id="randMin" value="1">
+            </div>
+            <div>
+              <label class="lbl">Maximo</label>
+              <input type="number" id="randMax" value="100">
+            </div>
+          </div>
+          <button class="btn btn-outline" onclick="generarAleatorio()">Generar y calcular</button>
+        </div>
+      </div>
+    </div>
+    <div class="count-badge" id="dataCount">Sin datos</div>
+    <div class="data-display" id="dataDisplay">Los datos ordenados apareceran aqui...</div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:16px;">
+    <div class="pc-card">
+      <div class="stat-lbl">Media</div>
+      <span class="pc-big" id="statMedia">—</span>
+      <div class="pc-formula">(&Sigma; x<sub>i</sub>) / n</div>
+    </div>
+    <div class="pc-card">
+      <div class="stat-lbl">Mediana</div>
+      <span class="pc-big" id="statMediana">—</span>
+      <div class="pc-formula">valor central ordenado</div>
+    </div>
+    <div class="pc-card">
+      <div class="stat-lbl">Moda</div>
+      <span class="pc-big" id="statModa" style="font-size:14px;line-height:1.4;">—</span>
+      <div class="pc-formula">valor con mayor fi</div>
+    </div>
+    <div class="pc-card">
+      <div class="stat-lbl">Minimo</div>
+      <span class="pc-big" id="statMin">—</span>
+      <div class="pc-formula">min(x<sub>1</sub>, ..., x<sub>n</sub>)</div>
+    </div>
+    <div class="pc-card">
+      <div class="stat-lbl">Maximo</div>
+      <span class="pc-big" id="statMax">—</span>
+      <div class="pc-formula">max(x<sub>1</sub>, ..., x<sub>n</sub>)</div>
+    </div>
+    <div class="pc-card">
+      <div class="stat-lbl">Rango</div>
+      <span class="pc-big" id="statRango">—</span>
+      <div class="pc-formula">x<sub>max</sub> &minus; x<sub>min</sub></div>
+    </div>
+    <div class="pc-card">
+      <div class="stat-lbl">Varianza</div>
+      <span class="pc-big" id="statVarianza">—</span>
+      <div class="pc-formula">&Sigma;(x<sub>i</sub> &minus; x&#773;)&sup2; / n</div>
+    </div>
+    <div class="pc-card">
+      <div class="stat-lbl">Desv. Estandar</div>
+      <span class="pc-big" id="statDesv">—</span>
+      <div class="pc-formula">&radic;varianza</div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- 02 FRECUENCIAS -->
+<section id="frecuencias">
+  <div class="section-tag">02 — Distribucion</div>
+  <h2>Tabla de Frecuencias</h2>
+  <div class="h2-bar bar-blue"></div>
+
+  <!-- FORMULA WALKTHROUGH -->
+  <div id="freqFormulas" style="display:none;">
+
+    <!-- Step 1: Number of classes -->
+    <div class="card freq-formula-card-anim">
+      <div class="freq-step-label">Numero de Intervalos (Clases)</div>
+      <div style="font-size:13px;color:var(--text-2);margin-bottom:16px;line-height:1.6;">
+        Se pueden usar dos metodos. Ambos deben dar un resultado similar. Se elige el entero mas cercano (Sturges: redondear hacia arriba; Raiz: redondear normalmente).
+      </div>
+      <div class="freq-formula-row">
+        <div class="freq-formula-block" style="flex:2;">
+          <div class="freq-formula-title">Metodo 1 — Raiz cuadrada</div>
+          <div class="freq-formula-expr">k = &radic;n</div>
+          <div class="freq-formula-dev" id="fqSqrtExpr">—</div>
+          <div class="freq-result-sm" id="fqSqrtK">—</div>
+        </div>
+        <div class="freq-formula-block" style="flex:2;">
+          <div class="freq-formula-title">Metodo 2 — Regla de Sturges</div>
+          <div class="freq-formula-expr">k = 1 + 3.322 &times; log<sub>10</sub>(n)</div>
+          <div class="freq-formula-dev" id="fqSturgesExpr">—</div>
+          <div class="freq-result-sm" id="fqSturgesK">—</div>
+        </div>
+        <div class="freq-formula-block">
+          <div class="freq-formula-title">k elegido</div>
+          <div class="freq-formula-expr freq-result-big" id="fqK">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: Amplitud -->
+    <div class="card freq-formula-card-anim">
+      <div class="freq-step-label">Amplitud de los Intervalos</div>
+      <div class="freq-formula-row">
+        <div class="freq-formula-block" style="flex:2;">
+          <div class="freq-formula-title">Formula</div>
+          <div class="freq-formula-expr">c = R / k</div>
+        </div>
+        <div class="freq-formula-block" style="flex:2;">
+          <div class="freq-formula-title">Desarrollo</div>
+          <div class="freq-formula-expr" id="fqAmpExpr">—</div>
+        </div>
+        <div class="freq-formula-block">
+          <div class="freq-formula-title">Resultado</div>
+          <div class="freq-formula-expr freq-result-big" id="fqAmp">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3: Marca de clase -->
+    <div class="card freq-formula-card-anim">
+      <div class="freq-step-label">Marca de Clase (Punto Medio)</div>
+      <div class="freq-formula-row">
+        <div class="freq-formula-block" style="flex:2;">
+          <div class="freq-formula-title">Formula</div>
+          <div class="freq-formula-expr">m<sub>i</sub> = (L<sub>i</sub> + L<sub>s</sub>) / 2</div>
+        </div>
+        <div class="freq-formula-block" style="flex:3;">
+          <div class="freq-formula-title">Ejemplo con primer intervalo</div>
+          <div class="freq-formula-expr" id="fqMarcaExpr">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Steps 4-7: fi, fr, Fi, Fr formulas -->
+    <div class="card freq-formula-card-anim">
+      <div class="freq-step-label">Frecuencias</div>
+      <div class="freq-formula-row" style="flex-wrap:wrap;gap:12px;">
+        <div class="freq-formula-block" style="flex:1;min-width:180px;">
+          <div class="freq-formula-title">fi — Frec. Absoluta</div>
+          <div class="freq-formula-expr">Conteo de datos en cada intervalo</div>
+          <div class="freq-formula-dev">&Sigma; fi = n = <span id="fqSumFi" class="freq-result-sm-inline">—</span></div>
+        </div>
+        <div class="freq-formula-block" style="flex:1;min-width:180px;">
+          <div class="freq-formula-title">fr — Frec. Relativa</div>
+          <div class="freq-formula-expr">fr<sub>i</sub> = fi<sub>i</sub> / n</div>
+          <div class="freq-formula-dev">&Sigma; fr = 1.0 &nbsp;(100%)</div>
+        </div>
+        <div class="freq-formula-block" style="flex:1;min-width:180px;">
+          <div class="freq-formula-title">Fi — Frec. Abs. Acumulada</div>
+          <div class="freq-formula-expr">Fi<sub>i</sub> = Fi<sub>i-1</sub> + fi<sub>i</sub></div>
+          <div class="freq-formula-dev">F<sub>final</sub> = n = <span id="fqSumFi2" class="freq-result-sm-inline">—</span></div>
+        </div>
+        <div class="freq-formula-block" style="flex:1;min-width:180px;">
+          <div class="freq-formula-title">Fr — Frec. Rel. Acumulada</div>
+          <div class="freq-formula-expr">Fr<sub>i</sub> = Fr<sub>i-1</sub> + fr<sub>i</sub></div>
+          <div class="freq-formula-dev">F<sub>rfinal</sub> = 1.0 &nbsp;(100%)</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /freqFormulas -->
+
+  <!-- TABLE -->
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Intervalo</th><th>Marca de clase</th><th>fi</th><th>fr</th><th>fi %</th><th>Fi</th><th>Fr</th><th>Fr %</th>
+        </tr>
+      </thead>
+      <tbody id="freqBody">
+        <tr><td colspan="8" class="empty">Los datos de la seccion 01 apareceran aqui automaticamente</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- 03 GRAFICAS -->
+<section id="graficas">
+  <div class="section-tag">03 — Visualizacion</div>
+  <h2>Graficas Estadisticas</h2>
+  <div class="h2-bar bar-rose"></div>
+
+  <div class="charts-grid">
+    <div class="chart-card"><div class="chart-card-title">Histograma</div><canvas id="histChart"></canvas></div>
+    <div class="chart-card"><div class="chart-card-title">Poligono de Frecuencias</div><canvas id="polyChart"></canvas></div>
+    <div class="chart-card"><div class="chart-card-title">Ojiva — Frecuencia Acumulada</div><canvas id="ojivaChart"></canvas></div>
+    <div class="chart-card"><div class="chart-card-title">Diagrama de Pareto</div><canvas id="paretoChart"></canvas></div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- 04 CONJUNTOS -->
+<section id="conjuntos">
+  <div class="section-tag">04 — Teoria de Conjuntos</div>
+  <h2>Operaciones con Conjuntos</h2>
+  <div class="h2-bar bar-amber"></div>
+
+  <div class="card">
+    <div class="g2" style="margin-bottom:16px;">
+      <div>
+        <label class="lbl">Conjunto A</label>
+        <input type="text" id="setA" placeholder="1, 2, 3, 4, 5">
+      </div>
+      <div>
+        <label class="lbl">Conjunto B</label>
+        <input type="text" id="setB" placeholder="3, 4, 5, 6, 7">
+      </div>
+    </div>
+    <div style="margin-bottom:16px;">
+      <label class="lbl">Conjunto Universal U</label>
+      <input type="text" id="setU" placeholder="1, 2, 3, 4, 5, 6, 7, 8, 9, 10">
+    </div>
+    <div class="btn-group">
+      <button class="btn btn-primary" onclick="calcularConjuntos()">Calcular operaciones</button>
+      <button class="btn btn-outline" onclick="randomAllSets()">Generar aleatorio</button>
+    </div>
+  </div>
+
+  <div id="conjuntosResult" style="display:none;">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;">
+      <div class="set-result-box"><div class="lbl">A U B — Union</div><div class="set-result-val" id="resUnion"></div></div>
+      <div class="set-result-box"><div class="lbl">A n B — Interseccion</div><div class="set-result-val" id="resInter"></div></div>
+      <div class="set-result-box"><div class="lbl">A - B</div><div class="set-result-val" id="resDif"></div></div>
+      <div class="set-result-box"><div class="lbl">B - A</div><div class="set-result-val" id="resDifBA"></div></div>
+      <div class="set-result-box"><div class="lbl">Ac — Complemento A</div><div class="set-result-val" id="resCompA"></div></div>
+      <div class="set-result-box"><div class="lbl">Bc — Complemento B</div><div class="set-result-val" id="resCompB"></div></div>
+      <div class="set-result-box"><div class="lbl">A △ B — Dif. Simetrica</div><div class="set-result-val" id="resSimetrica"></div></div>
+      <div class="set-result-box"><div class="lbl">|A| Cardinalidad</div><div class="set-result-val" id="resCardA"></div></div>
+      <div class="set-result-box"><div class="lbl">|B| Cardinalidad</div><div class="set-result-val" id="resCardB"></div></div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- 05 PROBABILIDAD -->
+<section id="probabilidad">
+  <div class="section-tag">05 — Calculo</div>
+  <h2>Probabilidad</h2>
+  <div class="h2-bar bar-lav"></div>
+
+  <div class="card">
+    <p style="color:var(--text-2);font-size:14px;margin-bottom:20px;">Probabilidad clasica, condicional y eventos compuestos.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-bottom:16px;">
+      <div><label class="lbl">Casos favorables A</label><input type="number" id="probA" value="3" min="0"></div>
+      <div><label class="lbl">Total de casos n</label><input type="number" id="probN" value="10" min="1"></div>
+      <div><label class="lbl">Casos evento B</label><input type="number" id="probB" value="4" min="0"></div>
+      <div><label class="lbl">Casos A interseccion B</label><input type="number" id="probAB" value="1" min="0"></div>
+    </div>
+    <div class="btn-group">
+      <button class="btn btn-primary" onclick="calcularProbabilidad()">Calcular</button>
+      <button class="btn btn-outline" onclick="randomProbAll()">Generar aleatorio</button>
+    </div>
+  </div>
+
+  <div id="probResults" style="display:none;margin-bottom:16px;">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;">
+      <div class="prob-card"><div class="stat-lbl">P(A)</div><span class="prob-big" id="pA">—</span><div class="prob-frac" id="pAf"></div></div>
+      <div class="prob-card"><div class="stat-lbl">P(B)</div><span class="prob-big" id="pB">—</span><div class="prob-frac" id="pBf"></div></div>
+      <div class="prob-card"><div class="stat-lbl">P(A U B)</div><span class="prob-big" id="pAuB">—</span><div class="prob-frac">P(A)+P(B)-P(AnB)</div></div>
+      <div class="prob-card"><div class="stat-lbl">P(A n B)</div><span class="prob-big" id="pAiB">—</span><div class="prob-frac" id="pAiBf"></div></div>
+      <div class="prob-card"><div class="stat-lbl">P(A | B)</div><span class="prob-big" id="pAgivenB">—</span><div class="prob-frac">Condicional</div></div>
+      <div class="prob-card"><div class="stat-lbl">P(Ac)</div><span class="prob-big" id="pAc">—</span><div class="prob-frac">Complemento</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="font-family:'Playfair Display',serif;font-size:19px;font-weight:600;margin-bottom:16px;">Simulador de Lanzamientos</h3>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end;">
+      <div style="flex:1;min-width:160px;">
+        <label class="lbl">Tipo de experimento</label>
+        <select id="simType">
+          <option value="moneda">Moneda (cara / cruz)</option>
+          <option value="dado6">Dado de 6 caras</option>
+          <option value="dado12">Dado de 12 caras</option>
+        </select>
+      </div>
+      <div style="flex:0 0 160px;">
+        <label class="lbl">Numero de lanzamientos</label>
+        <input type="number" id="simN" value="100" min="1" max="10000">
+      </div>
+      <button class="btn btn-primary" onclick="simularLanzamiento()">Simular</button>
+    </div>
+    <div id="simResults"></div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- 06 ARBOL -->
+<section id="arbol">
+  <div class="section-tag">06 — Regla Multiplicativa</div>
+  <h2>Diagrama de Arbol</h2>
+  <div class="h2-bar bar-rose"></div>
+
+  <div class="card">
+    <p style="color:var(--text-2);font-size:14px;margin-bottom:20px;">Define los resultados posibles de cada experimento para construir el arbol y obtener el espacio muestral.</p>
+    <div id="experimentos">
+      <div style="margin-bottom:14px;">
+        <label class="lbl">Experimento 1 — Resultados (separados por coma)</label>
+        <input type="text" class="exp-input" value="cara, cruz">
+      </div>
+      <div style="margin-bottom:14px;">
+        <label class="lbl">Experimento 2 — Resultados (separados por coma)</label>
+        <input type="text" class="exp-input" value="1, 2, 3">
+      </div>
+    </div>
+    <div class="btn-group">
+      <button class="btn btn-primary" onclick="buildTree()">Construir arbol</button>
+      <button class="btn btn-outline" onclick="addExp()">Agregar experimento</button>
+      <button class="btn btn-outline" onclick="randomAllExps()">Generar aleatorio</button>
+    </div>
+  </div>
+
+  <div id="treeResult" style="display:none;">
+    <div class="card">
+      <div style="display:flex;gap:32px;margin-bottom:20px;flex-wrap:wrap;">
+        <div><div class="stat-lbl">Total de ramas</div><div class="stat-val" id="treeTotal">—</div></div>
+        <div><div class="stat-lbl">P por rama (equiprobable)</div><div class="stat-val" id="treeProb">—</div></div>
+      </div>
+      <canvas id="treeCanvas"></canvas>
+      <div style="margin-top:16px;">
+        <label class="lbl">Espacio muestral</label>
+        <div class="data-display" id="sampleSpace"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- 07 PERM/COMB -->
+<section id="permcomb">
+  <div class="section-tag">07 — Combinatoria</div>
+  <h2>Permutaciones y Combinaciones</h2>
+  <div class="h2-bar bar-blue"></div>
+
+  <div class="card">
+    <div class="g2" style="margin-bottom:16px;">
+      <div>
+        <label class="lbl">n — total de elementos</label>
+        <input type="number" id="pcN" value="10" min="0">
+      </div>
+      <div>
+        <label class="lbl">r — elementos a elegir</label>
+        <input type="number" id="pcR" value="3" min="0">
+      </div>
+    </div>
+    <div class="btn-group">
+      <button class="btn btn-primary" onclick="calcPC()">Calcular</button>
+      <button class="btn btn-outline" onclick="randomPC()">Generar aleatorio</button>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px;">
+    <div class="pc-card"><div class="stat-lbl">Permutacion P(n,r)</div><span class="pc-big" id="resP">—</span><div class="pc-formula">n! / (n-r)!</div></div>
+    <div class="pc-card"><div class="stat-lbl">Combinacion C(n,r)</div><span class="pc-big" id="resC">—</span><div class="pc-formula">n! / r!(n-r)!</div></div>
+    <div class="pc-card"><div class="stat-lbl">Perm. total n!</div><span class="pc-big" id="resPN">—</span><div class="pc-formula">n!</div></div>
+    <div class="pc-card"><div class="stat-lbl">Perm. con repeticion n^r</div><span class="pc-big" id="resPR">—</span><div class="pc-formula">n^r</div></div>
+  </div>
+
+  <div class="card">
+    <h3 style="font-family:'Playfair Display',serif;font-size:19px;font-weight:600;margin-bottom:16px;">Tabla Combinatoria C(n, r)</h3>
+    <div style="display:flex;gap:12px;align-items:flex-end;margin-bottom:16px;flex-wrap:wrap;">
+      <div style="flex:0 0 160px;">
+        <label class="lbl">Hasta n =</label>
+        <input type="number" id="tableN" value="8" min="2" max="15">
+      </div>
+      <button class="btn btn-outline" onclick="renderCombTable()">Generar tabla</button>
+    </div>
+    <div class="table-wrap" id="combTableWrap"></div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- 08 TALLO Y HOJAS -->
+<section id="tallohojas">
+  <div class="section-tag">08 — Diagrama</div>
+  <h2>Tallo y Hojas</h2>
+  <div class="h2-bar bar-amber"></div>
+
+  <div class="card">
+    <label class="lbl">Datos para el diagrama (separados por coma)</label>
+    <textarea id="stemData" placeholder="Ingresa datos o usa los de la seccion 01..."></textarea>
+    <div class="btn-group">
+      <button class="btn btn-primary" onclick="buildStemLeaf()">Construir diagrama</button>
+      <button class="btn btn-outline" onclick="usarDatosPrincipales()">Usar datos de seccion 01</button>
+      <button class="btn btn-outline" onclick="generarAleatorioStem()">Generar aleatorio</button>
+    </div>
+  </div>
+
+  <div id="stemResult" style="display:none;">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
+        <div>
+          <div class="stat-lbl">Leyenda</div>
+          <div style="font-family:'DM Mono',monospace;font-size:13px;color:var(--text-2);">Tallo | Hojas &#8594; <span id="stemLegend" style="color:var(--rose);"></span></div>
+        </div>
+        <div style="display:flex;gap:24px;">
+          <div><div class="stat-lbl">Total</div><div class="stat-val" id="stemTotal">—</div></div>
+          <div><div class="stat-lbl">Rango</div><div class="stat-val" id="stemRango">—</div></div>
+        </div>
+      </div>
+      <div class="stem-leaf" id="stemLeafDisplay"></div>
+    </div>
+  </div>
+</section>
+
+<div style="height:80px;"></div>
+</main>
+
+<script>
+// ======================================================
+// STATE
+// ======================================================
+var globalData = [];
+var freqData   = [];
+var charts     = {};
+
+// ======================================================
+// UTILS
+// ======================================================
+function parseData(str) {
+  if (!str) return [];
+  var parts = str.trim().split(/[\s,;]+/);
+  var out = [];
+  for (var i = 0; i < parts.length; i++) {
+    var n = parseFloat(parts[i]);
+    if (!isNaN(n)) out.push(n);
+  }
+  return out;
+}
+
+function fact(n) {
+  if (n < 0) return NaN;
+  if (n === 0 || n === 1) return 1;
+  var r = 1;
+  for (var i = 2; i <= n; i++) r *= i;
+  return r;
+}
+
+function fmt(n, d) {
+  if (d === undefined) d = 2;
+  if (n === undefined || n === null) return '—';
+  if (!isFinite(n)) return String(n);
+  return parseFloat(n.toFixed(d)).toLocaleString('es-MX');
+}
+
+function gcd(a, b) { return b === 0 ? a : gcd(b, a % b); }
+function frac(a, b) {
+  a = Math.round(a); b = Math.round(b);
+  if (b === 0) return '?';
+  var g = gcd(Math.abs(a), Math.abs(b));
+  return (a/g) + ' / ' + (b/g);
+}
+
+// ======================================================
+// RANDOM
+// ======================================================
+function getRand() {
+  var count = Math.max(20, parseInt(document.getElementById('randCount').value) || 25);
+  var min   = parseInt(document.getElementById('randMin').value) || 1;
+  var max   = parseInt(document.getElementById('randMax').value) || 100;
+  if (min >= max) max = min + 99;
+  return { count: count, min: min, max: max };
+}
+
+function randomArr(count, min, max) {
+  var a = [];
+  for (var i = 0; i < count; i++) {
+    a.push(Math.floor(Math.random() * (max - min + 1)) + min);
+  }
+  return a;
+}
+
+function generarAleatorio() {
+  var p = getRand();
+  var arr = randomArr(p.count, p.min, p.max);
+  document.getElementById('dataInput').value = arr.join(', ');
+  calcularTodo();
+}
+
+function heroRandom() {
+  generarAleatorio();
+  document.getElementById('medidas').scrollIntoView({ behavior: 'smooth' });
+}
+
+function generarAleatorioStem() {
+  var p = getRand();
+  var arr = randomArr(p.count, p.min, p.max);
+  document.getElementById('stemData').value = arr.join(', ');
+  buildStemLeaf();
+}
+
+function limpiarDatos() {
+  document.getElementById('dataInput').value = '';
+  globalData = [];
+  freqData   = [];
+  document.getElementById('dataDisplay').textContent = 'Los datos ordenados apareceran aqui...';
+  document.getElementById('dataCount').textContent   = 'Sin datos';
+  var ids = ['statMedia','statMediana','statModa','statMin','statMax','statRango','statVarianza','statDesv'];
+  ids.forEach(function(id){ document.getElementById(id).textContent = '—'; });
+}
+
+// ======================================================
+// MEDIDAS
+// ======================================================
+function calcularTodo() {
+  var data = parseData(document.getElementById('dataInput').value);
+  if (data.length < 2) { alert('Ingresa al menos 2 datos validos.'); return; }
+  globalData = data;
+
+  var sorted = data.slice().sort(function(a,b){ return a-b; });
+  var n = data.length;
+  var mean = data.reduce(function(s,x){ return s+x; }, 0) / n;
+  var median = n % 2 === 0 ? (sorted[n/2-1] + sorted[n/2]) / 2 : sorted[Math.floor(n/2)];
+
+  var freq = {};
+  data.forEach(function(x){ freq[x] = (freq[x]||0)+1; });
+  var maxF = Math.max.apply(null, Object.values(freq));
+  var modes = Object.keys(freq).filter(function(k){ return freq[k]===maxF; });
+  var modeStr = maxF === 1 ? 'Sin moda' : modes.join(', ');
+
+  var mn = sorted[0], mx = sorted[n-1];
+  var variance = data.reduce(function(s,x){ return s+Math.pow(x-mean,2); },0)/n;
+
+  document.getElementById('statMedia').textContent    = fmt(mean, 2);
+  document.getElementById('statMediana').textContent  = fmt(median, 2);
+  document.getElementById('statModa').textContent     = modeStr;
+  document.getElementById('statMin').textContent      = fmt(mn, 0);
+  document.getElementById('statMax').textContent      = fmt(mx, 0);
+  document.getElementById('statRango').textContent    = fmt(mx - mn, 0);
+  document.getElementById('statVarianza').textContent = fmt(variance, 2);
+  document.getElementById('statDesv').textContent     = fmt(Math.sqrt(variance), 2);
+  document.getElementById('dataCount').textContent    = n + ' datos ingresados';
+  document.getElementById('dataDisplay').textContent  = sorted.join(', ');
+
+  // auto-update downstream
+  resetAnimations();
+  calcularFrecuencias();
+  renderAllCharts();
+}
+
+// ======================================================
+// FRECUENCIAS
+// ======================================================
+function calcularFrecuencias() {
+  if (globalData.length === 0) return;
+  var data = globalData, n = data.length;
+  var mn = Math.min.apply(null, data), mx = Math.max.apply(null, data);
+  var rango = mx - mn;
+
+  // Method 1: sqrt(n)
+  var kSqrtRaw = Math.sqrt(n);
+  var kSqrt    = Math.round(kSqrtRaw);
+
+  // Method 2: Sturges k = 1 + 3.322 * log10(n)  — round UP (ceiling)
+  var kSturgesRaw = 1 + 3.322 * Math.log10(n);
+  var kSturges    = Math.ceil(kSturgesRaw);
+
+  // Use Sturges as the chosen k (standard academic choice)
+  var k = Math.max(3, kSturges);
+
+  var w = rango / k;  // amplitud
+
+  // --- Fill formula display ---
+  var show = document.getElementById('freqFormulas');
+  if (show) {
+    // Reset animation so it replays on each recalculation
+    show.classList.remove('animate');
+    show.style.display = 'block';
+    // Force reflow then add animate class so keyframes restart
+    void show.offsetWidth;
+    show.classList.add('animate');
+  }
+
+  function s(id, v){ var el=document.getElementById(id); if(el) el.innerHTML=v; }
+
+  s('fqSqrtExpr',    '&radic;' + n + ' = ' + kSqrtRaw.toFixed(3));
+  s('fqSqrtK',       'k &asymp; ' + kSqrt);
+  s('fqSturgesExpr', '1 + 3.322 &times; log<sub>10</sub>(' + n + ') = ' + kSturgesRaw.toFixed(3));
+  s('fqSturgesK',    'k &asymp; ' + kSturges + ' (redondeo hacia arriba)');
+  s('fqK',           k);
+
+  s('fqAmpExpr', rango.toFixed(2) + ' / ' + k);
+  s('fqAmp',     w.toFixed(4));
+
+  // Marca de clase example with first interval
+  var lo0 = mn, hi0 = mn + w;
+  s('fqMarcaExpr', '(' + lo0.toFixed(2) + ' + ' + hi0.toFixed(2) + ') / 2 = ' + ((lo0+hi0)/2).toFixed(2));
+
+  s('fqSumFi',  n);
+  s('fqSumFi2', n);
+
+  // --- Build intervals ---
+  var classes = [];
+  for (var i = 0; i < k; i++) {
+    var lo = mn + i * w, hi = lo + w;
+    var fi = data.filter(function(x){ return i === k-1 ? x >= lo && x <= hi : x >= lo && x < hi; }).length;
+    classes.push({ lo: lo, hi: hi, fi: fi });
+  }
+
+  var Fi = 0;
+  freqData = classes.map(function(c){
+    Fi += c.fi;
+    return { lo:c.lo, hi:c.hi, mark:(c.lo+c.hi)/2, fi:c.fi, fr:c.fi/n, fi_pct:(c.fi/n)*100, Fi:Fi, Fr:Fi/n, Fr_pct:(Fi/n)*100 };
+  });
+
+  var rows = freqData.map(function(c, idx){
+    var isLast = idx === freqData.length - 1;
+    var interval = isLast
+      ? '[' + c.lo.toFixed(2) + ', ' + c.hi.toFixed(2) + ']'
+      : '[' + c.lo.toFixed(2) + ', ' + c.hi.toFixed(2) + ')';
+    return '<tr>' +
+      '<td>' + interval + '</td>' +
+      '<td>' + c.mark.toFixed(2) + '</td>' +
+      '<td>' + c.fi + '</td>' +
+      '<td>' + c.fr.toFixed(4) + '</td>' +
+      '<td>' + c.fi_pct.toFixed(2) + '%</td>' +
+      '<td>' + c.Fi + '</td>' +
+      '<td>' + c.Fr.toFixed(4) + '</td>' +
+      '<td>' + c.Fr_pct.toFixed(2) + '%</td>' +
+      '</tr>';
+  }).join('');
+  document.getElementById('freqBody').innerHTML = rows;
+}
+
+function calcularFrecuenciasYGraficas() {
+  calcularFrecuencias();
+  renderAllCharts();
+}
+
+// ======================================================
+// CHARTS
+// ======================================================
+
+// Grow-from-zero animation for bars
+var BAR_ANIM = {
+  duration: 900,
+  easing: 'easeOutQuart',
+  from: 0,
+  delay: function(ctx) {
+    return ctx.type === 'data' ? ctx.dataIndex * 60 : 0;
+  }
+};
+
+// Draw-from-left animation for lines
+var LINE_ANIM = {
+  x: { duration: 900, easing: 'easeOutQuart', from: NaN },
+  y: { duration: 900, easing: 'easeOutQuart', from: function(ctx) { return ctx.chart.scales.y ? ctx.chart.scales.y.getPixelForValue(0) : ctx.chart.height; } }
+};
+
+var BASE_OPTS = {
+  responsive: true,
+  maintainAspectRatio: true,
+  plugins: {
+    legend: { display: false },
+    tooltip: {
+      backgroundColor: '#fff',
+      borderColor: '#e8e3dc',
+      borderWidth: 1,
+      titleColor: '#2d2926',
+      bodyColor: '#5a5550',
+      cornerRadius: 8,
+      padding: 10
+    }
+  },
+  scales: {
+    x: { grid: { color: 'rgba(214,207,197,0.5)' }, ticks: { color: '#8a8580', font: { family: 'DM Mono', size: 10 } } },
+    y: { grid: { color: 'rgba(214,207,197,0.5)' }, ticks: { color: '#8a8580', font: { family: 'DM Mono', size: 10 } }, beginAtZero: true }
+  }
+};
+
+function killChart(id) {
+  if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+}
+
+function deepMerge(target, source) {
+  var out = Object.assign({}, target);
+  for (var key in source) {
+    if (source[key] && typeof source[key] === 'object' && !Array.isArray(source[key])) {
+      out[key] = deepMerge(target[key] || {}, source[key]);
+    } else {
+      out[key] = source[key];
+    }
+  }
+  return out;
+}
+
+var chartsNeedRender = false;
+
+function renderAllCharts() {
+  if (globalData.length === 0) return;
+  if (freqData.length === 0) {
+    if (globalData.length === 0) return;
+    calcularFrecuencias();
+  }
+  if (freqData.length === 0) return;
+
+  // If graficas section not yet visible, just flag for later
+  var graficasSection = document.getElementById('graficas');
+  if (graficasSection && !graficasSection.classList.contains('visible')) {
+    chartsNeedRender = true;
+    return;
+  }
+  chartsNeedRender = false;
+
+  // Histogram
+  killChart('histChart');
+  charts['histChart'] = new Chart(document.getElementById('histChart'), {
+    type: 'bar',
+    data: {
+      labels: freqData.map(function(c){ return c.lo.toFixed(1)+'-'+c.hi.toFixed(1); }),
+      datasets: [{ data: freqData.map(function(c){ return c.fi; }), backgroundColor: 'rgba(122,158,122,0.7)', borderColor: '#6a8e6a', borderWidth: 1, borderRadius: 4 }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      animation: {
+        y: { duration: 900, easing: 'easeOutQuart', from: function(ctx) { return ctx.chart.scales.y.getPixelForValue(0); } },
+        delay: function(ctx) { return ctx.type === 'data' && ctx.mode === 'default' ? ctx.dataIndex * 80 : 0; }
+      },
+      plugins: BASE_OPTS.plugins,
+      scales: BASE_OPTS.scales
+    }
+  });
+
+  // Polygon
+  killChart('polyChart');
+  charts['polyChart'] = new Chart(document.getElementById('polyChart'), {
+    type: 'line',
+    data: {
+      labels: freqData.map(function(c){ return c.mark.toFixed(1); }),
+      datasets: [{ data: freqData.map(function(c){ return c.fi; }), borderColor: '#6e8fa8', backgroundColor: 'rgba(110,143,168,0.12)', pointBackgroundColor: '#6e8fa8', pointRadius: 5, fill: true, tension: 0.3 }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      animation: {
+        y: { duration: 1000, easing: 'easeOutQuart', from: function(ctx) { return ctx.chart.scales.y.getPixelForValue(0); } },
+        delay: function(ctx) { return ctx.type === 'data' && ctx.mode === 'default' ? ctx.dataIndex * 100 : 0; }
+      },
+      plugins: BASE_OPTS.plugins,
+      scales: BASE_OPTS.scales
+    }
+  });
+
+  // Ojiva
+  killChart('ojivaChart');
+  charts['ojivaChart'] = new Chart(document.getElementById('ojivaChart'), {
+    type: 'line',
+    data: {
+      labels: freqData.map(function(c){ return c.hi.toFixed(1); }),
+      datasets: [
+        { label: 'Fi (acum.)', data: freqData.map(function(c){ return c.Fi; }), borderColor: '#8e7fb8', backgroundColor: 'rgba(142,127,184,0.12)', pointBackgroundColor: '#8e7fb8', pointRadius: 5, fill: true, tension: 0.4, yAxisID: 'y' },
+        { label: 'Fr (acum.)', data: freqData.map(function(c){ return c.Fr; }), borderColor: '#b87a6e', backgroundColor: 'transparent', pointBackgroundColor: '#b87a6e', pointRadius: 4, borderDash: [5,4], tension: 0.4, yAxisID: 'y2' }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      animation: {
+        y: { duration: 1100, easing: 'easeOutQuart', from: function(ctx) { var sc = ctx.chart.scales.y; return sc ? sc.getPixelForValue(0) : ctx.chart.height; } },
+        delay: function(ctx) { return ctx.type === 'data' && ctx.mode === 'default' ? ctx.dataIndex * 80 : 0; }
+      },
+      plugins: {
+        legend: {
+          display: true,
+          position: 'bottom',
+          labels: {
+            color: '#8a8580',
+            font: { family: 'DM Mono', size: 10 },
+            usePointStyle: true,
+            pointStyle: 'circle',
+            boxWidth: 6,
+            boxHeight: 6,
+            padding: 14
+          }
+        },
+        tooltip: BASE_OPTS.plugins.tooltip
+      },
+      scales: {
+        x:  BASE_OPTS.scales.x,
+        y:  { grid: BASE_OPTS.scales.y.grid, ticks: BASE_OPTS.scales.y.ticks, beginAtZero: true, position: 'left' },
+        y2: { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, ticks: { color: '#b87a6e', font: { family: 'DM Mono', size: 10 } } }
+      }
+    }
+  });
+
+  // Pareto
+  killChart('paretoChart');
+  var sorted = freqData.slice().sort(function(a,b){ return b.fi-a.fi; });
+  var cumPct = 0, cumArr = sorted.map(function(c){ cumPct += c.fi_pct; return parseFloat(cumPct.toFixed(2)); });
+  charts['paretoChart'] = new Chart(document.getElementById('paretoChart'), {
+    data: {
+      labels: sorted.map(function(c){ return c.lo.toFixed(0)+'-'+c.hi.toFixed(0); }),
+      datasets: [
+        { type: 'bar',  data: sorted.map(function(c){ return c.fi; }), backgroundColor: 'rgba(184,122,110,0.7)', borderColor: '#a86858', borderWidth: 1, borderRadius: 4, yAxisID: 'y' },
+        { type: 'line', data: cumArr, borderColor: '#2d2926', backgroundColor: 'transparent', pointBackgroundColor: '#2d2926', pointRadius: 4, yAxisID: 'y2', tension: 0.2 }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      animation: {
+        y: { duration: 950, easing: 'easeOutQuart', from: function(ctx) { var sc = ctx.chart.scales.y; return sc ? sc.getPixelForValue(0) : ctx.chart.height; } },
+        delay: function(ctx) { return ctx.type === 'data' && ctx.mode === 'default' ? ctx.dataIndex * 80 : 0; }
+      },
+      plugins: { legend: { display: false }, tooltip: BASE_OPTS.plugins.tooltip },
+      scales: {
+        x:  BASE_OPTS.scales.x,
+        y:  { grid: BASE_OPTS.scales.y.grid, ticks: BASE_OPTS.scales.y.ticks, beginAtZero: true, position: 'left' },
+        y2: { position: 'right', min: 0, max: 100, grid: { drawOnChartArea: false }, ticks: { color: '#8a8580', font: { family: 'DM Mono', size: 10 }, callback: function(v){ return v+'%'; } } }
+      }
+    }
+  });
+}
+
+// ======================================================
+// CONJUNTOS
+// ======================================================
+function parseSet(id) {
+  var val = document.getElementById(id).value;
+  var arr = val.split(/[\s,;]+/).map(function(s){ return s.trim(); }).filter(Boolean);
+  return arr.filter(function(v,i,s){ return s.indexOf(v)===i; });
+}
+
+function randomAllSets() {
+  var pool = [], i;
+  for (i = 1; i <= 20; i++) pool.push(i);
+  var sh = pool.slice().sort(function(){ return Math.random()-0.5; });
+  var u  = sh.slice(0,15).sort(function(a,b){ return a-b; });
+  var a  = u.filter(function(){ return Math.random()>0.5; }).slice(0,7);
+  var b  = u.filter(function(){ return Math.random()>0.5; }).slice(0,7);
+  document.getElementById('setU').value = u.join(', ');
+  document.getElementById('setA').value = a.join(', ');
+  document.getElementById('setB').value = b.join(', ');
+  calcularConjuntos();
+}
+
+function calcularConjuntos() {
+  var A = parseSet('setA'), B = parseSet('setB'), U = parseSet('setU');
+  function fmt2(arr){ return arr.length===0 ? 'Vacio' : '{'+arr.join(', ')+'}'; }
+  var union = A.concat(B.filter(function(x){ return A.indexOf(x)<0; })).sort();
+  var inter = A.filter(function(x){ return B.indexOf(x)>=0; }).sort();
+  var dAB   = A.filter(function(x){ return B.indexOf(x)<0; }).sort();
+  var dBA   = B.filter(function(x){ return A.indexOf(x)<0; }).sort();
+  var cA    = U.filter(function(x){ return A.indexOf(x)<0; }).sort();
+  var cB    = U.filter(function(x){ return B.indexOf(x)<0; }).sort();
+  var sym   = dAB.concat(dBA).sort();
+  document.getElementById('resUnion').textContent     = fmt2(union);
+  document.getElementById('resInter').textContent     = fmt2(inter);
+  document.getElementById('resDif').textContent       = fmt2(dAB);
+  document.getElementById('resDifBA').textContent     = fmt2(dBA);
+  document.getElementById('resCompA').textContent     = fmt2(cA);
+  document.getElementById('resCompB').textContent     = fmt2(cB);
+  document.getElementById('resSimetrica').textContent = fmt2(sym);
+  document.getElementById('resCardA').textContent     = '|A| = '+A.length;
+  document.getElementById('resCardB').textContent     = '|B| = '+B.length;
+  document.getElementById('conjuntosResult').style.display = 'block';
+}
+
+// ======================================================
+// PROBABILIDAD
+// ======================================================
+function randomProbAll() {
+  var n  = Math.floor(Math.random()*30)+10;
+  var a  = Math.floor(Math.random()*(n-1))+1;
+  var b  = Math.floor(Math.random()*(n-1))+1;
+  var ab = Math.floor(Math.random()*Math.min(a,b))+1;
+  document.getElementById('probN').value  = n;
+  document.getElementById('probA').value  = a;
+  document.getElementById('probB').value  = b;
+  document.getElementById('probAB').value = ab;
+  calcularProbabilidad();
+}
+
+function calcularProbabilidad() {
+  var n  = parseInt(document.getElementById('probN').value)  || 0;
+  var a  = parseInt(document.getElementById('probA').value)  || 0;
+  var b  = parseInt(document.getElementById('probB').value)  || 0;
+  var ab = parseInt(document.getElementById('probAB').value) || 0;
+  if (n <= 0 || a > n || b > n || ab > Math.min(a,b)) {
+    alert('Valores invalidos. Verifica: A,B <= n y A∩B <= min(A,B).'); return;
+  }
+  var pA = a/n, pB = b/n, pAB = ab/n;
+  document.getElementById('pA').textContent       = pA.toFixed(4);
+  document.getElementById('pAf').textContent       = frac(a,n);
+  document.getElementById('pB').textContent        = pB.toFixed(4);
+  document.getElementById('pBf').textContent       = frac(b,n);
+  document.getElementById('pAuB').textContent      = (pA+pB-pAB).toFixed(4);
+  document.getElementById('pAiB').textContent      = pAB.toFixed(4);
+  document.getElementById('pAiBf').textContent     = frac(ab,n);
+  document.getElementById('pAgivenB').textContent  = b>0 ? (pAB/pB).toFixed(4) : 'Indefinido';
+  document.getElementById('pAc').textContent       = (1-pA).toFixed(4);
+  document.getElementById('probResults').style.display = 'block';
+}
+
+function simularLanzamiento() {
+  var type = document.getElementById('simType').value;
+  var n    = parseInt(document.getElementById('simN').value) || 100;
+  var sides;
+  if (type === 'moneda') sides = ['cara','cruz'];
+  else if (type === 'dado6') sides = [1,2,3,4,5,6];
+  else sides = [1,2,3,4,5,6,7,8,9,10,11,12];
+  var res = {}; sides.forEach(function(s){ res[s]=0; });
+  for (var i=0;i<n;i++) res[sides[Math.floor(Math.random()*sides.length)]]++;
+  var html = '<div class="table-wrap" style="margin-top:16px;"><table><thead><tr><th>Resultado</th><th>Frecuencia</th><th>P. esperada</th><th>P. obtenida</th></tr></thead><tbody>' +
+    sides.map(function(s){ return '<tr><td>'+s+'</td><td>'+res[s]+'</td><td>'+(1/sides.length).toFixed(4)+'</td><td>'+(res[s]/n).toFixed(4)+'</td></tr>'; }).join('') +
+    '</tbody></table></div>';
+  document.getElementById('simResults').innerHTML = html;
+}
+
+// ======================================================
+// ARBOL
+// ======================================================
+var expCount = 2;
+
+function addExp() {
+  expCount++;
+  var d = document.createElement('div');
+  d.style.marginBottom = '14px';
+  d.innerHTML = '<label class="lbl">Experimento '+expCount+' — Resultados</label>' +
+    '<div style="display:flex;gap:8px;">' +
+    '<input type="text" class="exp-input" placeholder="a, b, c" style="flex:1;">' +
+    '<button class="btn btn-outline" style="font-size:12px;" onclick="this.parentNode.parentNode.remove()">Eliminar</button>' +
+    '</div>';
+  document.getElementById('experimentos').appendChild(d);
+}
+
+function randomAllExps() {
+  var opts = ['cara, cruz','1, 2, 3, 4, 5, 6','rojo, azul, verde','A, B, C','lluvia, sol','si, no'];
+  document.querySelectorAll('.exp-input').forEach(function(inp){
+    inp.value = opts[Math.floor(Math.random()*opts.length)];
+  });
+  buildTree();
+}
+
+function cartesian(arrs) {
+  return arrs.reduce(function(acc,arr){
+    return acc.reduce(function(res,a){
+      return res.concat(arr.map(function(b){ return a.concat([b]); }));
+    },[]);
+  },[[]]);
+}
+
+function buildTree() {
+  var inputs = document.querySelectorAll('.exp-input');
+  var exps = [].map.call(inputs, function(inp){
+    return inp.value.split(/[\s,;]+/).map(function(s){ return s.trim(); }).filter(Boolean);
+  });
+  if (exps.some(function(e){ return e.length===0; })) { alert('Todos los experimentos deben tener resultados.'); return; }
+
+  var space = cartesian(exps), total = space.length;
+  document.getElementById('treeTotal').textContent = total;
+  document.getElementById('treeProb').textContent  = (1/total).toFixed(6);
+  document.getElementById('sampleSpace').textContent = space.map(function(s){ return '('+s.join(', ')+')'; }).join('   ');
+  document.getElementById('treeResult').style.display = 'block';
+  drawTree(exps);
+}
+
+function drawTree(exps) {
+  var canvas = document.getElementById('treeCanvas');
+  canvas.width  = canvas.parentElement.offsetWidth - 44;
+  canvas.height = 320;
+  var ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  var W = canvas.width, H = canvas.height;
+  var levels = Math.min(exps.length, 3);
+  var colW = W / (levels + 1);
+
+  ctx.font = '11px DM Mono, monospace';
+  ctx.textBaseline = 'middle';
+
+  // root
+  ctx.fillStyle = '#7a9e7a';
+  ctx.beginPath(); ctx.arc(24, H/2, 5, 0, Math.PI*2); ctx.fill();
+
+  var prevNodes = [{ x: 24, y: H/2 }];
+  for (var lv = 0; lv < levels; lv++) {
+    var exp = exps[lv];
+    var newNodes = [];
+    prevNodes.forEach(function(parent) {
+      var segH = (H * 0.88) / prevNodes.length;
+      var startY = parent.y - segH/2, endY = parent.y + segH/2;
+      exp.forEach(function(label, ei) {
+        var y = startY + (endY - startY) * (ei + 0.5) / exp.length;
+        var x = colW * (lv + 1);
+        ctx.strokeStyle = 'rgba(122,158,122,' + (0.8 - lv*0.2) + ')';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(parent.x, parent.y); ctx.lineTo(x, y); ctx.stroke();
+        ctx.fillStyle = '#7a9e7a';
+        ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#2d2926'; ctx.fillText(label, x + 9, y);
+        newNodes.push({ x: x, y: y });
+      });
+    });
+    prevNodes = newNodes;
+  }
+  if (exps.length > 3) {
+    ctx.fillStyle = '#8a8580'; ctx.font = '11px DM Sans, sans-serif';
+    ctx.fillText('... ' + (exps.length - 3) + ' nivel(es) adicional(es) no mostrado(s)', colW * 3.1 + 10, H/2);
+  }
+}
+
+// ======================================================
+// PERM/COMB
+// ======================================================
+function randomPC() {
+  var n = Math.floor(Math.random()*15)+5;
+  var r = Math.floor(Math.random()*n)+1;
+  document.getElementById('pcN').value = n;
+  document.getElementById('pcR').value = r;
+  calcPC();
+}
+
+function calcPC() {
+  var n = parseInt(document.getElementById('pcN').value);
+  var r = parseInt(document.getElementById('pcR').value);
+  if (isNaN(n)||isNaN(r)||n<0||r<0) return;
+  if (r > n) { ['resP','resC'].forEach(function(id){ document.getElementById(id).textContent='r > n'; }); return; }
+  var fn=fact(n), fnr=fact(n-r), fr=fact(r);
+  document.getElementById('resP').textContent  = fmt(fn/fnr, 0);
+  document.getElementById('resC').textContent  = fmt(fn/(fr*fnr), 0);
+  document.getElementById('resPN').textContent = fmt(fn, 0);
+  document.getElementById('resPR').textContent = fmt(Math.pow(n,r), 0);
+}
+
+function renderCombTable() {
+  var maxN = Math.min(15, parseInt(document.getElementById('tableN').value)||8);
+  var html = '<table><thead><tr><th>n \\ r</th>';
+  for (var r=0; r<=maxN; r++) html += '<th>'+r+'</th>';
+  html += '</tr></thead><tbody>';
+  for (var n=0; n<=maxN; n++) {
+    html += '<tr><td style="color:var(--sage)">'+n+'</td>';
+    for (var r2=0; r2<=maxN; r2++) {
+      if (r2>n) html += '<td style="color:var(--border2)">—</td>';
+      else { var c=fact(n)/(fact(r2)*fact(n-r2)); html += '<td>'+fmt(c,0)+'</td>'; }
+    }
+    html += '</tr>';
+  }
+  html += '</tbody></table>';
+  document.getElementById('combTableWrap').innerHTML = html;
+}
+
+// ======================================================
+// TALLO Y HOJAS
+// ======================================================
+function usarDatosPrincipales() {
+  document.getElementById('stemData').value = document.getElementById('dataInput').value;
+  buildStemLeaf();
+}
+
+function buildStemLeaf() {
+  var data = parseData(document.getElementById('stemData').value);
+  if (data.length < 2) { alert('Ingresa datos numericos validos.'); return; }
+  var sorted = data.slice().sort(function(a,b){ return a-b; });
+  var stems  = {};
+  sorted.forEach(function(num) {
+    var stem = Math.floor(num / 10);
+    var leaf = Math.round(Math.abs(num % 10));
+    if (!stems[stem]) stems[stem] = [];
+    stems[stem].push(leaf);
+  });
+  var keys = Object.keys(stems).map(Number).sort(function(a,b){ return a-b; });
+  document.getElementById('stemLeafDisplay').innerHTML = keys.map(function(s){
+    return '<div class="stem-row"><div class="stem-val">'+s+'</div><div class="leaf-vals">'+stems[s].join('  ')+'</div></div>';
+  }).join('');
+  var fk = keys[0];
+  document.getElementById('stemLegend').textContent = fk + ' | ' + stems[fk][0] + '  =  ' + (fk*10 + stems[fk][0]);
+  document.getElementById('stemTotal').textContent = data.length;
+  document.getElementById('stemRango').textContent = sorted[0] + ' a ' + sorted[sorted.length-1];
+  document.getElementById('stemResult').style.display = 'block';
+}
+
+// ======================================================
+// INTERSECTION OBSERVER
+// ======================================================
+
+var io = new IntersectionObserver(function(entries){
+  entries.forEach(function(e){
+    if (e.isIntersecting) {
+      e.target.classList.add('visible');
+      var id = e.target.id;
+
+      // Trigger chart render with animation when graficas scrolls into view
+      if (id === 'graficas' && chartsNeedRender) {
+        chartsNeedRender = false;
+        setTimeout(function() { renderAllCharts(); }, 200);
+      }
+
+      document.querySelectorAll('nav a').forEach(function(a){
+        a.classList.toggle('active', a.getAttribute('href')==='#'+id);
+      });
+    }
+  });
+}, { threshold: 0.10, rootMargin: '-60px 0px 0px 0px' });
+
+document.querySelectorAll('section').forEach(function(s){ io.observe(s); });
+
+function resetAnimations() {
+  // Strip .visible so fade-in replays when each section re-enters viewport
+  document.querySelectorAll('section').forEach(function(s){
+    s.classList.remove('visible');
+    io.unobserve(s);
+    io.observe(s);
+  });
+  chartsNeedRender = true;
+  // Sections already on screen right now should re-appear immediately
+  // (the observer fires synchronously for already-intersecting elements after re-observe)
+}
+
+// ======================================================
+// INIT
+// ======================================================
+renderCombTable();
+calcPC();
+
+window.addEventListener('load', function(){
+  setTimeout(function(){
+    generarAleatorio();
+  }, 400);
+});
+</script>
+</body>
+</html>
